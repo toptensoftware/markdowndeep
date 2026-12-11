@@ -1278,6 +1278,37 @@ var MarkdownDeep = new function () {
                 url.substr(0, 6) == "ftp://");
     }
 
+    // Check if a url used in a markdown link or image is "safe".
+    // Unlike IsSafeUrl (used for raw html tags) relative urls are allowed, but
+    // any url that specifies a scheme must use http, https, ftp or mailto.
+    // Since the url is rendered into an attribute where html entities are
+    // decoded by the browser, '&' is also rejected in the scheme part
+    // (eg: "&#106;avascript:" or "javascript&colon;"), as are whitespace and
+    // control characters, which browsers strip from schemes.
+    function IsSafeLinkUrl(url) {
+        if (!url)
+            return true;
+
+        for (var i = 0; i < url.length; i++) {
+            var ch = url.charAt(i);
+
+            // Path, query or fragment reached without a scheme, it's relative
+            if (ch == '/' || ch == '?' || ch == '#')
+                return true;
+
+            if (ch == '&' || url.charCodeAt(i) <= 32 || /[\s\u007f-\u009f]/.test(ch))
+                return false;
+
+            if (ch == ':') {
+                var scheme = url.substr(0, i).toLowerCase();
+                return scheme == "http" || scheme == "https" || scheme == "ftp" || scheme == "mailto";
+            }
+        }
+
+        // No scheme, relative url
+        return true;
+    }
+
     function ParseHtmlTag(p) {
         // Save position
         var savepos = p.m_position;
@@ -1487,7 +1518,10 @@ var MarkdownDeep = new function () {
 
             // encode url
             var sb = m.GetStringBuilder();
-            sb.SmartHtmlEncodeAmpsAndAngles(this.url, 0, this.url.length);
+            if (!m.SafeMode || IsSafeLinkUrl(this.url))
+                sb.SmartHtmlEncodeAmpsAndAngles(this.url, 0, this.url.length);
+            else
+                sb.Append("#");     // Unsafe url (eg: javascript:) in safe mode
             tag.attributes["href"] = sb.ToString();
 
             // encode title
@@ -1511,9 +1545,10 @@ var MarkdownDeep = new function () {
     p.RenderImg = function (m, b, alt_text) {
         var tag = new HtmlTag("img");
 
-        // encode url
+        // encode url (unsafe urls are dropped in safe mode)
         var sb = m.GetStringBuilder();
-        sb.SmartHtmlEncodeAmpsAndAngles(this.url, 0, this.url.length);
+        if (!m.SafeMode || IsSafeLinkUrl(this.url))
+            sb.SmartHtmlEncodeAmpsAndAngles(this.url, 0, this.url.length);
         tag.attributes["src"] = sb.ToString();
 
         // encode alt text
@@ -2744,7 +2779,10 @@ var MarkdownDeep = new function () {
 
                 for (var i = 0; i < this.children.length; i++) {
                     var line = this.children[i];
-                    b.HtmlEncodeAndConvertTabsToSpaces(line.buf, line.contentStart, line.contentLen);
+                    if (m.DontEncodeCodeBlocks)
+                        b.Append(line.buf.substr(line.contentStart, line.contentLen));
+                    else
+                        b.HtmlEncodeAndConvertTabsToSpaces(line.buf, line.contentStart, line.contentLen);
                     b.Append("\n");
                 }
 
@@ -3856,7 +3894,15 @@ var MarkdownDeep = new function () {
         if (!bHeadBlock && this.m_Markdown.ExtraMode) {
             var MarkdownMode = this.GetMarkdownMode(openingTag);
             if (MarkdownMode != MarkdownInHtmlMode_NA) {
-                return this.ProcessMarkdownEnabledHtml(p, b, openingTag, MarkdownMode);
+                // In safe mode, the opening tag is re-rendered from its parsed attributes
+                // so it must pass the same safety checks as any other html tag (the
+                // markdown attribute itself has been removed by GetMarkdownMode).
+                // If it's unsafe, fall through to the regular html processing below
+                // which will encode the entire block.
+                if (!this.m_Markdown.SafeMode || openingTag.IsSafe())
+                    return this.ProcessMarkdownEnabledHtml(p, b, openingTag, MarkdownMode);
+
+                bHasUnsafeContent = true;
             }
         }
 

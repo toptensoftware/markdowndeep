@@ -1089,7 +1089,15 @@ namespace MarkdownDeep
 				MarkdownInHtmlMode MarkdownMode = this.GetMarkdownMode(openingTag);
 				if (MarkdownMode != MarkdownInHtmlMode.NA)
 				{
-					return this.ProcessMarkdownEnabledHtml(b, openingTag, MarkdownMode);
+					// In safe mode, the opening tag is re-rendered from its parsed attributes
+					// so it must pass the same safety checks as any other html tag (the
+					// markdown attribute itself has been removed by GetMarkdownMode).
+					// If it's unsafe, fall through to the regular html processing below
+					// which will encode the entire block.
+					if (!m_markdown.SafeMode || openingTag.IsSafe())
+						return this.ProcessMarkdownEnabledHtml(b, openingTag, MarkdownMode);
+
+					bHasUnsafeContent = true;
 				}
 			}
 

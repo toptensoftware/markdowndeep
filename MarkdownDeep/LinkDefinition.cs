@@ -81,7 +81,10 @@ namespace MarkdownDeep
 
 				// encode url
 				StringBuilder sb = m.GetStringBuilder();
-				Utils.SmartHtmlEncodeAmpsAndAngles(sb, url);
+				if (!m.SafeMode || Utils.IsSafeLinkUrl(url))
+					Utils.SmartHtmlEncodeAmpsAndAngles(sb, url);
+				else
+					sb.Append("#");		// Unsafe url (eg: javascript:) in safe mode
 				tag.attributes["href"] = sb.ToString();
 
 				// encode title
@@ -107,9 +110,10 @@ namespace MarkdownDeep
 		{
 			HtmlTag tag = new HtmlTag("img");
 
-			// encode url
+			// encode url (unsafe urls are dropped in safe mode)
 			StringBuilder sb = m.GetStringBuilder();
-			Utils.SmartHtmlEncodeAmpsAndAngles(sb, url);
+			if (!m.SafeMode || Utils.IsSafeLinkUrl(url))
+				Utils.SmartHtmlEncodeAmpsAndAngles(sb, url);
 			tag.attributes["src"] = sb.ToString();
 
 			// encode alt text

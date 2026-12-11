@@ -286,6 +286,40 @@ namespace MarkdownDeep
 			return true;
 		}
 
+		// Check if a url used in a markdown link or image is "safe".
+		// Unlike IsSafeUrl (used for raw html tags) relative urls are allowed, but
+		// any url that specifies a scheme must use http, https, ftp or mailto.
+		// Since the url is rendered into an attribute where html entities are
+		// decoded by the browser, '&' is also rejected in the scheme part
+		// (eg: "&#106;avascript:" or "javascript&colon;"), as are whitespace and
+		// control characters, which browsers strip from schemes.
+		public static bool IsSafeLinkUrl(string url)
+		{
+			if (url == null)
+				return true;
+
+			for (int i = 0; i < url.Length; i++)
+			{
+				char ch = url[i];
+
+				// Path, query or fragment reached without a scheme, it's relative
+				if (ch == '/' || ch == '?' || ch == '#')
+					return true;
+
+				if (ch == '&' || ch <= ' ' || char.IsWhiteSpace(ch) || char.IsControl(ch))
+					return false;
+
+				if (ch == ':')
+				{
+					string scheme = url.Substring(0, i).ToLowerInvariant();
+					return scheme == "http" || scheme == "https" || scheme == "ftp" || scheme == "mailto";
+				}
+			}
+
+			// No scheme, relative url
+			return true;
+		}
+
 		// Check if a character is escapable in markdown
 		public static bool IsEscapableChar(char ch, bool ExtraMode)
 		{
