@@ -247,7 +247,7 @@ namespace MarkdownDeep
 				if (p.Find("-->"))
 				{
 					var t = new HtmlTag("!");
-					t.m_attributes.Add("content", p.Extract());
+					t.m_attributes["content"] = p.Extract();
 					t.m_closed = true;
 					p.SkipForward(3);
 					return t;
@@ -319,7 +319,7 @@ namespace MarkdownDeep
 							return null;
 
 						// Store the value
-						tag.m_attributes.Add(attributeName, p.Extract());
+						tag.m_attributes[attributeName] = p.Extract();
 
 						// Skip closing quote
 						p.SkipForward(1);
@@ -334,13 +334,13 @@ namespace MarkdownDeep
 						if (!p.eof)
 						{
 							// Store the value
-							tag.m_attributes.Add(attributeName, p.Extract());
+							tag.m_attributes[attributeName] = p.Extract();
 						}
 					}
 				}
 				else
 				{
-					tag.m_attributes.Add(attributeName, "");
+					tag.m_attributes[attributeName] = "";
 				}
 			}
 
