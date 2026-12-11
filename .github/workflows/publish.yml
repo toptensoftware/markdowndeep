@@ -82,5 +82,6 @@ jobs:
           --pattern "*.tgz"
           --dir packages
 
+      # The ./ matters: without it npm reads "packages/x.tgz" as a GitHub repo
       - name: Publish to npm
-        run: npm publish packages/*.tgz --access public
+        run: npm publish ./packages/*.tgz --access public
