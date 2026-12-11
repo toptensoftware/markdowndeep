@@ -3,7 +3,7 @@
 	<metadata xmlns="http://schemas.microsoft.com/packaging/2010/07/nuspec.xsd">
 		<id>MarkdownDeep.Full.Sample</id>
 		<title>MarkdownDeep - Samples</title>
-		<version>1.5</version>
+		<version>1.5.1</version>
 		<authors>Topten Software</authors>
 		<owners>Topten Software</owners>
 		<licenseUrl>http://www.toptensoftware.com/markdowndeep/license</licenseUrl>
@@ -20,7 +20,7 @@
 		</summary>
 		<tags>Markdown MarkdownExtra MarkdownDeep JavaScript jQuery Plugin</tags>
 		<dependencies>
-			<dependency id="MarkdownDeep.Full" version="1.5" />
+			<dependency id="MarkdownDeep.Full" version="1.5.1" />
 		</dependencies>
 	</metadata>
 	<files>

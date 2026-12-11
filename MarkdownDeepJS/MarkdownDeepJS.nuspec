@@ -3,7 +3,7 @@
 	<metadata xmlns="http://schemas.microsoft.com/packaging/2010/07/nuspec.xsd">
 		<id>MarkdownDeep.Full</id>
 		<title>MarkdownDeep - .NET and JavaScript Editions</title>
-		<version>1.5</version>
+		<version>1.5.1</version>
 		<authors>Topten Software</authors>
 		<owners>Topten Software</owners>
 		<licenseUrl>http://www.toptensoftware.com/markdowndeep/license</licenseUrl>
@@ -29,7 +29,7 @@
 		<file src="mdd_*" target="Content\Scripts" />
 		<file src="MarkdownDeep Quick Reference.txt" target="Content\Scripts" />
 		<file src="MarkdownDeep License.txt" target="Content\Scripts" />
-		<file src="..\MarkdownDeep\bin\Release\MarkdownDeep.dll" target="lib\.NetFramework 3.5" />
-		<file src="..\MarkdownDeep\bin\Release\MarkdownDeep.pdb" target="lib\.NetFramework 3.5" />
+		<file src="..\MarkdownDeep\bin\Release\MarkdownDeep.dll" target="lib\net35" />
+		<file src="..\MarkdownDeep\bin\Release\MarkdownDeep.pdb" target="lib\net35" />
 	</files>
 </package>

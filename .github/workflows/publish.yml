@@ -1,0 +1,86 @@
+# Publishes the packages attached to a GitHub Release to nuget.org and npm.
+#
+# The packages are built locally by `node build.js --release`, which then
+# creates the GitHub Release. This workflow only pushes them, using Trusted
+# Publishing on both registries (short-lived credentials, so no API key or
+# npm token is stored).
+#
+# Needs:
+#   - a NuGet Trusted Publishing policy on nuget.org (owner toptensoftware,
+#     repository markdowndeep, workflow file publish.yml, environment release)
+#   - an npm Trusted Publisher on the markdowndeep package (repository
+#     toptensoftware/markdowndeep, workflow file publish.yml, environment release)
+#   - a "release" environment in this repository's settings
+
+name: Publish
+
+on:
+  release:
+    types: [published]
+  # Manual run, to publish an existing release again (e.g. after a failure)
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish (e.g. v1.5.1)
+        required: true
+
+jobs:
+  nuget:
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      id-token: write   # lets NuGet/login request an OIDC token
+      contents: read    # lets gh download the release's files
+
+    steps:
+      - name: Download the packages from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release download "${{ github.event.release.tag_name || inputs.tag }}"
+          --repo "${{ github.repository }}"
+          --pattern "*.nupkg"
+          --dir packages
+
+      # Get the key just before pushing: it's only valid for an hour
+      - name: NuGet login (OIDC to temporary API key)
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: toptensoftware   # nuget.org profile name of the package owner
+
+      - name: Push to NuGet
+        run: >
+          dotnet nuget push "packages/*.nupkg"
+          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate
+
+  npm:
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      id-token: write   # lets npm authenticate via Trusted Publishing
+      contents: read    # lets gh download the release's files
+
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      # Trusted Publishing needs npm 11.5.1 or later
+      - name: Update npm
+        run: npm install -g npm@latest
+
+      - name: Download the package from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release download "${{ github.event.release.tag_name || inputs.tag }}"
+          --repo "${{ github.repository }}"
+          --pattern "*.tgz"
+          --dir packages
+
+      - name: Publish to npm
+        run: npm publish packages/*.tgz --access public
